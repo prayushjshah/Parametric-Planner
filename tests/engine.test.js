@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const ctx = { console, Math, JSON };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['data/underlay.js', 'data/underlay2.js', 'data/underlay3.js', 'js/seed.js', 'js/seed2.js', 'js/seed3.js', 'js/model.js', 'js/graph.js', 'js/solver.js', 'js/function.js', 'js/units.js', 'js/dxf.js']) {
+for (const f of ['data/underlay.js', 'data/underlay2.js', 'js/seed.js', 'js/seed2.js', 'js/model.js', 'js/graph.js', 'js/solver.js', 'js/function.js', 'js/units.js', 'js/dxf.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 }
 const PP = ctx.PP;
@@ -479,95 +479,6 @@ plate2('plate 2 takes 3–6 flats: one per wing at least, two per wing at most',
   flatsOf(S).forEach((u) => works(S, u));
   const wings = new Set(flatsOf(S).map((u) => PP.unitFrame(S, u).id));
   assert(flatsOf(S).length === 3 && wings.size === 3, 'not one flat per wing');
-});
-
-// ------------------------------------------- plate 3 (4 apartments a core)
-console.log('plate 3 (para_planner3.dxf, 4 apartments to a core)');
-const fresh3 = () => { const S = PP.createState(ctx.PP_SEED3); PP.build(S, { snap: true }); return S; };
-const plate3 = (name, fn) => test(name, () => { ctx.PP_UNDERLAY = ctx.PP_UNDERLAY3; try { fn(); } finally { ctx.PP_UNDERLAY = U1; } });
-const APTS = ['A1', 'A2', 'A3', 'A4'];
-
-plate3('plate 3 seed: four 5BHK apartments that work, entered through their own lobby', () => {
-  const S = fresh3();
-  valid(S, 'seed 3');
-  assert(flatsOf(S).join() === APTS.join(), 'flats ' + flatsOf(S));
-  for (const u of APTS) {
-    works(S, u);
-    assert(PP.config(S, u) === '5BHK', u + ' ' + PP.config(S, u));
-    const e = PP.evaluateUnit(S, u);
-    assert(e.entry && S.rooms[e.entry.room].name === 'Entrance lobby', u + ' enters through ' + (e.entry && S.rooms[e.entry.room].name));
-  }
-  const a = (u) => PP.unitArea(S, u).toFixed(3);
-  assert(a('A1') === a('A4') && a('A2') === a('A3'), 'left and right differ');
-});
-
-plate3('plate 3 cells sit on the DXF wall lines', () => {
-  const S = fresh3(), L = ctx.PP_UNDERLAY3.lines;
-  // a wall centreline corner is within a half-thickness of the drawn faces
-  const near = (x, y) => L.some((l) => {
-    const dx = l[2] - l[0], dy = l[3] - l[1], t = Math.max(0, Math.min(1, ((x - l[0]) * dx + (y - l[1]) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(l[0] + t * dx - x, l[1] + t * dy - y) < 0.16;
-  });
-  let n = 0, hit = 0;
-  for (const c of S.cells) {
-    if (PP.isFixedRoom(S, c.room)) continue;
-    for (const [x, y] of [[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0, c.y1]]) { n++; if (near(x, y)) hit++; }
-  }
-  assert(hit / n > 0.9, 'only ' + hit + ' of ' + n + ' room corners lie on the drawing');
-});
-
-plate3('plate 3: scaling every apartment ± and changing its BHK', () => {
-  for (const u of APTS) for (const pct of [8, -6]) {
-    const S = fresh3(), a0 = PP.unitArea(S, u);
-    PP.scaleUnit(S, u, a0 * pct / 100, opt3);
-    assert(Math.abs(PP.unitArea(S, u) - a0 * (1 + pct / 100)) < 0.05, u + ' ' + pct + '%');
-    valid(S, u + ' ' + pct + '%'); APTS.forEach((v) => works(S, v));
-  }
-  for (const [u, n] of [['A1', 4], ['A2', 3]]) {
-    const S = fresh3(), r = PP.setBedrooms(S, u, n, opt3);
-    assert(r.ok && PP.bedrooms(S, u) === n, u + '→' + n + ': ' + r.log.join('; '));
-    valid(S, u + '→' + n); works(S, u);
-  }
-});
-
-plate3('plate 3 takes 2–8 a core: every apartment can be cut around a shared lobby', () => {
-  const R = PP.unitRange(fresh3(), opt3);
-  assert(R.min === 2 && R.max === 8 && R.cuttable.length === 4, R.min + '–' + R.max + ' cuttable ' + R.cuttable);
-  const S = fresh3(), r = PP.setUnitCount(S, 8, 0, null, opt3);
-  assert(r.ok, r.msg);
-  valid(S, '8 a core');
-  assert(flatsOf(S).length === 8, flatsOf(S).length + ' flats');
-  flatsOf(S).forEach((u) => works(S, u));
-  const shared = Object.values(S.rooms).filter((x) => x.released);
-  assert(shared.length === 4 && shared.every((x) => x.type === 'corridor' && S.units[x.unit].fixed), 'lobbies not shared');
-  // and back to 4: the shared lobbies return to their apartments
-  const b = PP.setUnitCount(S, 4, 0, null, opt3);
-  assert(b.ok, b.msg);
-  flatsOf(S).forEach((u) => works(S, u));
-  assert(!Object.values(S.rooms).some((x) => x.released), 'a shared lobby was not returned');
-});
-
-plate3('plate 3 at 2 a core: each side becomes one apartment with the side lobby as its own', () => {
-  const S = fresh3(), r = PP.setUnitCount(S, 2, 0, null, opt3);
-  assert(r.ok, r.msg);
-  valid(S, '2 a core');
-  assert(flatsOf(S).length === 2, flatsOf(S).length + ' flats');
-  flatsOf(S).forEach((u) => works(S, u));
-  assert(!Object.values(S.rooms).some((x) => /Lobby passage/.test(x.name) && S.units[x.unit].fixed), 'side lobby still in the core');
-  const u = flatsOf(S)[0], b = PP.setBedrooms(S, u, PP.bedrooms(S, u) - 1, opt3); // the typology still changes after
-  assert(b.ok, b.log.join('; '));
-  works(S, u);
-});
-
-plate3('plate 3: plan file and DXF keep apartments and shared lobbies', () => {
-  const S = fresh3();
-  PP.splitUnit(S, 'A1', [{ area: 'cut' }, { area: 'cut' }], opt3);
-  const J = PP.deserialize(JSON.parse(JSON.stringify(PP.serialize(S))));
-  assert(Object.values(J.rooms).some((x) => x.released && x.released.unit === 'A1'), 'shared lobby forgot its apartment');
-  const r = PP.planFromDXF(PP.parseDXF(PP.toDXF(S)));
-  assert(r && r.S.plate === 'p3', 'not read back');
-  valid(r.S, 'dxf 3');
-  for (const u of flatsOf(S)) { assert(Math.abs(PP.unitArea(S, u) - PP.unitArea(r.S, u)) < 1e-3, u); works(r.S, u); }
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

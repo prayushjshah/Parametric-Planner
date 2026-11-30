@@ -1,9 +1,9 @@
-# Publishes the app (a static site) to GitHub Pages on every push to main.
+# Publishes the app (a static site) to GitHub Pages on every push to main (the two-plates branch can be published instead: run this workflow on it).
 # One-time setup: repo Settings -> Pages -> Source: GitHub Actions.
 name: pages
 on:
   push:
-    branches: [main]
+    branches: [main, two-plates]
   workflow_dispatch:
 permissions:
   contents: read

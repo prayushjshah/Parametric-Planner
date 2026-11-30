@@ -13,7 +13,6 @@
   const PLATES = [
     { id: 'p1', name: 'Plate 1 · para_planner1', seed: () => window.PP_SEED, underlay: window.PP_UNDERLAY },
     { id: 'p2', name: 'Plate 2 · para_planner2', seed: () => window.PP_SEED2, underlay: window.PP_UNDERLAY2 },
-    { id: 'p3', name: 'Plate 3 · para_planner3', seed: () => window.PP_SEED3, underlay: window.PP_UNDERLAY3 },
   ].filter((p) => p.seed());
   const planKey = (id) => (id === 'p1' ? PLAN_KEY : PLAN_KEY + ':' + id); // plate 1 keeps the original key
 

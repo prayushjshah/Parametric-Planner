@@ -3,7 +3,6 @@
 A standalone web app, separate from PIVOT. It turns drawn floor plates into a rule-based parametric model. Two plates ship with it; pick one from the selector in the top bar:
 
 - **Plate 1** (`para_planner1.dxf`): an orthogonal plate with six flats round a central core.
-- **Plate 3** (`para_planner3.dxf`): four apartments to a core, one per quadrant, each a ~240 m² 5BHK. The core has two stairs, three lifts and a lift lobby. It re-plans from 2 to 8 apartments (see *Shared lobbies*).
 - **Plate 2** (`para_planner2.dxf`): a three-wing plate. There are six 3BHK flats, two per wing, round a central lift lobby with two angled stairs. Two of the wings are rotated about ±121° (see *Angled wings* below).
 
 Each plate keeps its own autosave, and a plan or DXF made on one plate reopens on that plate. Nothing is generated from scratch: every room is the drawn room, and every edit moves real walls under constraints.
@@ -99,12 +98,12 @@ Errors make a flat "not working"; warnings are notes. The Flow layer (key <kbd>O
 - **Per flat:** set the bedrooms and area of every resulting flat, or leave them blank to keep the suggestion. A blank area on a cut flat takes what its twin leaves.
 - **All or nothing.** If any flat would stop working, or can't reach its BHK, nothing is applied, and the reason is shown. Example: merged B + C on plate 1 can't take a 4th bedroom.
 - **Limits per plate** (`limits` in the seed; kept in plan files):
-  - `min`: below this the floor is inefficient. Plate 1 is 4, because fewer flats pushes merged flats past about 230 m² / 5BHK. Plate 2 is 3, one flat per wing. Plate 3 is 2, one apartment per side of the core.
-  - `max`: the most flats the plate is planned for. Plate 1 is 8, plate 2 is 6 and plate 3 is 8.
+  - `min`: below this the floor is inefficient. Plate 1 is 4, because fewer flats pushes merged flats past about 230 m² / 5BHK. Plate 2 is 3, one flat per wing.
+  - `max`: the most flats the plate is planned for. Plate 1 is 8 and plate 2 is 6.
 
 **Shared lobbies.** On a plate where each flat has its own lobby off the core:
-- **Cutting a flat in two** can hand that lobby to the core, so both halves open off it. This is how plate 3 goes from 4 to 8 apartments.
-- **Merging flats** can take in a dead-end core lobby that only they use, as their private lobby. This is how plate 3 goes to 2 apartments: each side's lobby passage joins its two apartments.
+- **Cutting a flat in two** can hand that lobby to the core, so both halves open off it.
+- **Merging flats** can take in a dead-end core lobby that only they use, as their private lobby.
 - **Merging the halves again** gives a shared lobby back. Shared lobbies remember their flat in plan files.
   - The engine also caps the maximum at what can really be cut: on plate 1 only W and E can take a second corridor door, and on plate 2 each wing lobby meets only two flat entrances.
   - Counts outside the range appear struck through, with the reason.
@@ -141,7 +140,6 @@ Edit the words in `film/script.json`, the choreography in the `direct()` section
 |---|---|
 | `tools/extract_dxf.py` | DXF → `data/underlay*.js`: reference linework (blocks exploded) plus RCC columns (small closed polylines on `WALL-03`). Plate 2: `python -P tools/extract_dxf.py para_planner2.dxf --origin 6544,-1250 --var PP_UNDERLAY2 --out data/underlay2.js --no-columns` |
 | `js/seed.js` | Plate 1 traced on wall centre-lines in the same metre frame (origin = DXF 5967, −582). It has 6 units, 1 core, 80 cells and 78 rooms. A room is one or more rectangles ("cells"). |
-| `js/seed3.js` | Plate 3 (origin = DXF 5986, −1208). The south-west apartment is traced on wall centrelines and mirrored to the other three; the north lobby rooms and the core are traced as drawn. It has 4 apartments, 1 core and 158 cells. |
 | `js/seed2.js` | Plate 2 (origin = DXF 6544, −1250). One wing is traced in the block's own frame and placed three times through frames. It also holds the drawn central core (lobby, lifts, stairs). It has 6 units, 1 core and 105 cells. |
 | `js/model.js` | Room-type rules (min / max side, min area, `grow`, `wet`, `fixed`), plan state, plan-file serialize / validate |
 | `js/graph.js` | Spatial graph: walls, wall segments, room adjacency, column pins |
@@ -224,15 +222,5 @@ With these changes every drawn flat passes the functional check.
 - Bedroom 1 with a toilet and dress, a smaller Bedroom 2, and a corner Bedroom 3 bay
 
 Edit the `LEFT` / `DIFF` / `CORE` lists in `js/seed2.js` to change this reading.
-
-**Plate 3** has no text either. It is read as four apartments to a core, one per quadrant (confirmed by the user).
-- **The core:** two stairs and three lifts, with a lift lobby and a short lobby passage on each side.
-- **Behind the shear walls, where no flat opens:** the band between the stairs is a fire passage, and the enclosed space north of the lifts is services.
-- **Each apartment** is entered from its side's lobby passage through its own entrance lobby (the strip at x 15–18). Off that lobby are a store, a powder room and the kitchen block in the side recess: kitchen, utility, WC and dry balcony.
-- **Day rooms:** a living room and a family / dining room, joined by a hall, with a bar / pantry.
-- **Bedrooms:** a wing of three bedrooms with their own toilets (one also has a dress), plus two more bedrooms with their own toilets in the inner wing.
-- The north apartments mirror the south ones, except the store and powder room by the lobby.
-
-Edit `APT` / `NORTH` and the core list in `js/seed3.js` to change this.
 
 Known limit: Unit B (S1) cannot take a second bedroom. Its only open façade is already used by the living room, a toilet and the bedroom.
