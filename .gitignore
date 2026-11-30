@@ -1,0 +1,12 @@
+# film renders (rebuilt by film/*.py; the finished film is a release asset)
+film/build/
+film/out/
+# python / node / editors / OS
+__pycache__/
+*.pyc
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

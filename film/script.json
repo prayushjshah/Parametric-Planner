@@ -1,0 +1,27 @@
+{
+  "voice": "en-US-AvaNeural",
+  "rate": "-9%",
+  "pitch": "-3Hz",
+  "scenes": [
+    { "id": "open",    "chapter": "",                              "lead": 1.6, "tail": 1.0,
+      "text": "Every building begins as a drawing. Lines on a page, carefully placed... and then, frozen in time." },
+    { "id": "aware",   "chapter": "01  A drawing that understands", "lead": 0.6, "tail": 0.6,
+      "text": "What if a drawing could understand itself? Here, every line becomes a wall. Every wall knows the rooms on either side, and every room knows the home it belongs to." },
+    { "id": "move",    "chapter": "02  Move a wall",                "lead": 0.5, "tail": 0.7,
+      "text": "Select a room, and it shows you exactly where it can move. Pull a wall, and everything connected follows. Neighbours resize, measurements update, and nothing ever overlaps." },
+    { "id": "grow",    "chapter": "03  Grow by area",               "lead": 0.5, "tail": 0.8,
+      "text": "Need a larger home? Simply ask for more space. The facade steps outward, while kitchens and bathrooms stay right where the plumbing is." },
+    { "id": "bedroom", "chapter": "04  Add a bedroom",              "lead": 0.5, "tail": 0.8,
+      "text": "Want another bedroom? It finds the right room to divide, gives the new bedroom its own window, and keeps a way in for everyone." },
+    { "id": "split",   "chapter": "05  One home becomes two",       "lead": 0.5, "tail": 1.0,
+      "text": "One large apartment can become two. Choose how many homes, how many bedrooms each, and how much space. Preview it, then apply." },
+    { "id": "merge",   "chapter": "06  Two homes become one",       "lead": 0.5, "tail": 0.9,
+      "text": "Or bring two homes together. One entrance, one living room, one kitchen. Not two flats sharing a wall, but a single home." },
+    { "id": "check",   "chapter": "07  Every home, checked",        "lead": 0.5, "tail": 0.9,
+      "text": "Through every change, it quietly checks what matters. That every room can be reached, every bedroom has daylight, every home truly works. And if something breaks, it tells you, and offers to fix it." },
+    { "id": "export",  "chapter": "08  Back to your drawing",       "lead": 0.5, "tail": 0.8,
+      "text": "When you are done, it returns to your drawing software, on the very same coordinates, ready to build on." },
+    { "id": "close",   "chapter": "",                              "lead": 0.6, "tail": 3.4,
+      "text": "Hours of redrawing become a few calm minutes. Your drawings, now able to think." }
+  ]
+}

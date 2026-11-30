@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parametric Planner — film stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #05070a; }
+  * { box-sizing: border-box; }
+  #bg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #sketch { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #win { position: absolute; left: 0; top: 0; width: 1600px; height: 996px; transform-origin: 0 0; border-radius: 18px; overflow: hidden;
+    background: #0b0e13; border: 1px solid rgba(255,255,255,.09); box-shadow: 0 50px 140px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.5); opacity: 0; }
+  #bar { height: 36px; display: flex; align-items: center; padding: 0 16px; gap: 8px; background: linear-gradient(#11161d, #0d1117); border-bottom: 1px solid rgba(255,255,255,.06); }
+  #bar i { width: 11px; height: 11px; border-radius: 50%; background: #2a323d; display: inline-block; }
+  #bar span { margin-left: auto; margin-right: auto; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .12em; color: #6b7684; transform: translateX(-26px); }
+  #app { display: block; width: 1600px; height: 960px; border: 0; }
+  #chapter { position: absolute; left: 0; top: 0; font: 400 15px 'Inter', sans-serif; color: #c9d3de; letter-spacing: .06em; display: flex; align-items: center; gap: 14px; opacity: 0; white-space: nowrap; }
+  #chapter b { font: 500 13px 'JetBrains Mono', monospace; color: #3fd0ff; letter-spacing: .1em; }
+  #chapter em { display: inline-block; height: 1px; background: linear-gradient(90deg, rgba(63,208,255,.7), rgba(63,208,255,0)); width: 0; font-style: normal; }
+  #cap { position: absolute; left: 0; right: 0; top: 968px; text-align: center; font: 400 31px/1.3 'Inter', sans-serif; letter-spacing: .005em; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.7); }
+  #cap span { transition: none; }
+  #capbg { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: linear-gradient(rgba(5,7,10,0), rgba(5,7,10,.78)); pointer-events: none; }
+  #cursor { position: absolute; left: 0; top: 0; width: 34px; height: 34px; opacity: 0; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+  #ripple { position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #3fd0ff; opacity: 0; }
+  .title { position: absolute; left: 0; right: 0; text-align: center; color: #eef3f8; opacity: 0; }
+  #t1 { top: 836px; font: 200 52px 'Inter', sans-serif; letter-spacing: .01em; }
+  #t1s { top: 860px; font: 400 14px 'JetBrains Mono', monospace; letter-spacing: .3em; color: #6f7d8c; }
+  #brand { top: 430px; font: 500 58px 'JetBrains Mono', monospace; letter-spacing: .32em; }
+  #brand b { color: #3fd0ff; font-weight: 500; }
+  #tag { top: 528px; font: 200 30px 'Inter', sans-serif; letter-spacing: .04em; color: #b9c4cf; }
+  #mark { position: absolute; left: 924px; top: 330px; width: 72px; height: 72px; opacity: 0; }
+  #cad { position: absolute; left: 1020px; top: 170px; width: 840px; height: 700px; border-radius: 16px; overflow: hidden; opacity: 0;
+    background: radial-gradient(120% 90% at 30% 20%, #0f1a2a, #070b12); border: 1px solid rgba(120,170,230,.18); box-shadow: 0 40px 120px rgba(0,0,0,.6); }
+  #cad .hdr { position: absolute; left: 22px; top: 18px; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .14em; color: #7d9ab8; }
+  #cad .xy { position: absolute; right: 22px; top: 18px; font: 400 12px 'JetBrains Mono', monospace; color: #5f7a96; }
+  #cad .layers { position: absolute; left: 22px; bottom: 18px; font: 400 12px/1.75 'JetBrains Mono', monospace; color: #9fb3c8; }
+  #cad .layers div { opacity: 0; display: flex; align-items: center; gap: 10px; }
+  #cad .layers i { width: 18px; height: 3px; display: inline-block; }
+  #cadsvg { position: absolute; left: 0; top: 0; width: 840px; height: 700px; }
+  #fade { position: absolute; inset: 0; background: #05070a; opacity: 1; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="bg" width="3840" height="2160"></canvas>
+<svg id="sketch" viewBox="0 0 1920 1080"></svg>
+<div id="win"><div id="bar"><i></i><i></i><i></i><span>PARAMETRIC PLANNER</span></div><iframe id="app" src="../index.html"></iframe></div>
+<div id="cad"><svg id="cadsvg" viewBox="0 0 840 700"></svg><div class="hdr">PARA_PLANNER1 · EDITED.DXF — R12 · METRES</div><div class="xy" id="xy"></div><div class="layers" id="layers"></div></div>
+<svg id="mark" viewBox="0 0 72 72"><rect id="markr" x="6" y="6" width="60" height="60" fill="none" stroke="#3fd0ff" stroke-width="5"/><path id="markl" d="M27 6 V66" stroke="#3fd0ff" stroke-width="5"/></svg>
+<div class="title" id="t1">Every building begins as a drawing.</div>
+<div class="title" id="t1s">PARA_PLANNER1.DXF</div>
+<div class="title" id="brand">PARAMETRIC <b>PLANNER</b></div>
+<div class="title" id="tag">Drawings that think.</div>
+<div id="chapter"><b id="chn"></b><span id="cht"></span><em id="chl"></em></div>
+<div id="capbg"></div>
+<div id="cap"></div>
+<div id="ripple"></div>
+<svg id="cursor" viewBox="0 0 34 34"><path d="M5 3 L5 27 L11.5 21 L15.6 30.5 L20 28.6 L16 19.3 L25 19.3 Z" fill="#ffffff" stroke="#0b0e13" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<div id="fade"></div>
+<script>
+'use strict';
+// ------------------------------------------------------------------ helpers
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eio = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const eout = (p) => 1 - Math.pow(1 - p, 3);
+const ramp = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+const FPS = 30;
+
+let TL, SC = {}, frame, W, PP, A;
+const events = [], tweens = [], clicks = [];
+let now = 0;
+const at = (t, fn) => events.push({ t, fn });
+const tween = (t0, dur, fn, ease = eio) => tweens.push({ t0, t1: t0 + dur, fn, ease });
+
+// word time in a scene: by index or by (first) matching word
+function wt(id, w, n = 1) {
+  const s = SC[id];
+  if (typeof w === 'number') return s.words[Math.min(w, s.words.length - 1)].t;
+  const k = w.toLowerCase();
+  let seen = 0;
+  for (const x of s.words) if (x.w.toLowerCase().replace(/[^a-z']/g, '') === k && ++seen === n) return x.t;
+  console.warn('word not found', id, w);
+  return s.vo;
+}
+
+// ---------------------------------------------------------- coordinates
+function ifr2stage(x, y) { const r = frame.getBoundingClientRect(); const k = r.width / 1600; return { x: r.left + x * k, y: r.top + y * k }; }
+function canvasRect() { return W.document.getElementById('cv').getBoundingClientRect(); }
+function world2ifr(x, y) { const c = canvasRect(); return { x: c.left + A.vp.sx(x), y: c.top + A.vp.sy(y) }; }
+function cellCenter(rid) {
+  const cs = A.S.cells.filter((c) => c.room === rid);
+  const c = cs.reduce((m, q) => ((q.x1 - q.x0) * (q.y1 - q.y0) > (m.x1 - m.x0) * (m.y1 - m.y0) ? q : m));
+  return [(c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2 - (c.y1 - c.y0) * 0.18];
+}
+const roomOf = (uid, type) => Object.values(A.S.rooms).find((r) => r.unit === uid && r.type === type);
+// a target resolves to iframe-local coordinates
+function resolve(tg) {
+  if (tg.sel) { const e = W.document.querySelector(tg.sel) || [...W.document.querySelectorAll(tg.selAll || '*')].find(tg.match); if (!e) { console.warn('no el', tg.sel); return null; } const r = e.getBoundingClientRect(); return { x: r.left + r.width * (tg.fx ?? 0.5), y: r.top + r.height * (tg.fy ?? 0.5), el: e }; }
+  if (tg.find) { const e = [...W.document.querySelectorAll(tg.find)].find(tg.match); if (!e) { console.warn('no el', tg.find); return null; } const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, el: e }; }
+  if (tg.room) { const rid = typeof tg.room === 'function' ? tg.room() : tg.room; const [x, y] = cellCenter(rid); return world2ifr(x, y); }
+  if (tg.handle) { const h = A.vp.handles.find((q) => q.sd === tg.handle); if (!h) { console.warn('no handle', tg.handle); return null; } const c = canvasRect(); return { x: c.left + h.X, y: c.top + h.Y, handle: h }; }
+  if (tg.ifr) return { x: tg.ifr[0], y: tg.ifr[1] };
+  return null;
+}
+
+// ---------------------------------------------------------------- cursor
+const cur = { x: 1180, y: 700, ix: null, iy: null, vis: 0, down: false };
+function canvasEvent(type, ix, iy, extra = {}) {
+  const cv = W.document.getElementById('cv');
+  cv.dispatchEvent(new W.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: ix, clientY: iy, ...extra }));
+}
+function overCanvas(ix, iy) { const c = canvasRect(); return ix > c.left && ix < c.right && iy > c.top && iy < c.bottom; }
+function placeCursorIfr(ix, iy) { cur.ix = ix; cur.iy = iy; const p = ifr2stage(ix, iy); cur.x = p.x; cur.y = p.y; }
+// glide to a target; the path bows slightly, like a hand
+function move(t, dur, tg) {
+  let from, to;
+  tween(t, dur, (e) => {
+    if (!from) { from = { x: cur.ix ?? 800, y: cur.iy ?? 500 }; to = resolve(tg) || from; }
+    const dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(70, d * 0.14) * Math.sin(Math.PI * e);
+    const ix = from.x + dx * e - (dy / d) * bow, iy = from.y + dy * e + (dx / d) * bow;
+    placeCursorIfr(ix, iy);
+    if (overCanvas(ix, iy)) canvasEvent('pointermove', ix, iy, { buttons: 0 });
+  });
+}
+function ripple() { clicks.push(+now.toFixed(3)); rip = now; }
+let rip = -9;
+// click a target: DOM elements get a real click, the plan gets pointer events
+function click(t, tg, opt = {}) {
+  at(t, () => {
+    const r = resolve(tg);
+    if (!r) return;
+    placeCursorIfr(r.x, r.y);
+    ripple();
+    if (r.el && !opt.canvas) { if (opt.change) opt.change(r.el); else r.el.click(); return; }
+    canvasEvent('pointerdown', r.x, r.y, { shiftKey: !!opt.shift });
+    canvasEvent('pointerup', r.x, r.y, { shiftKey: !!opt.shift });
+  });
+}
+// press on a target, travel by (dx, dy) metres, release
+function drag(t, dur, tg, dx, dy) {
+  let s, k0;
+  at(t, () => {
+    s = resolve(tg); if (!s) return;
+    placeCursorIfr(s.x, s.y); ripple();
+    canvasEvent('pointerdown', s.x, s.y);
+    k0 = A.vp.k;
+  });
+  tween(t + 0.02, dur, (e) => {
+    if (!s) return;
+    const ix = s.x + dx * k0 * e, iy = s.y - dy * k0 * e;
+    placeCursorIfr(ix, iy);
+    canvasEvent('pointermove', ix, iy);
+  }, eio);
+  at(t + dur + 0.05, () => { if (s) canvasEvent('pointerup', cur.ix, cur.iy); });
+}
+// smooth scroll inside the inspector so a target is in view
+function reveal(t, dur, sel) {
+  let from, to, box;
+  tween(t, dur, (e) => {
+    if (!box) {
+      box = W.document.querySelector('.tabbody'); const el = W.document.querySelector(sel);
+      if (!box || !el) return;
+      from = box.scrollTop;
+      to = clamp(from + el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.32, 0, box.scrollHeight - box.clientHeight);
+    }
+    if (box && to !== undefined) box.scrollTop = lerp(from, to, e);
+  });
+}
+const fitTo = (uids, pad) => { const cs = A.S.cells.filter((c) => uids.includes(A.S.rooms[c.room].unit)); A.vp.fit(A.vp.bounds(cs)); };
+
+// --------------------------------------------------------------- camera
+// the app window floats; a slow breathing drift keeps the frame alive
+const cam = { x: 960, y: 520, s: 0.84, o: 0, lift: 0 };
+function placeWindow(t) {
+  const drift = Math.sin(t * 0.21) * 4, driftY = Math.cos(t * 0.17) * 3;
+  const s = cam.s * (1 + 0.012 * Math.sin(t * 0.13));
+  const x = cam.x - 800 * s + drift, y = cam.y - 498 * s + driftY + cam.lift;
+  const win = $('#win');
+  win.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + s.toFixed(5) + ')';
+  win.style.opacity = cam.o.toFixed(3);
+  const ch = $('#chapter');
+  ch.style.transform = 'translate(' + (x + 6).toFixed(1) + 'px,' + (y - 34).toFixed(1) + 'px)';
+}
+
+// ----------------------------------------------------------- background
+const bg = $('#bg').getContext('2d');
+function drawBg(t) {
+  const g = bg;
+  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.fillStyle = '#05070a'; g.fillRect(0, 0, 1920, 1080);
+  const blob = (x, y, r, c) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(5,7,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080); };
+  blob(380 + Math.sin(t * 0.07) * 120, 260 + Math.cos(t * 0.05) * 80, 900, 'rgba(40,120,170,0.20)');
+  blob(1580 + Math.cos(t * 0.06) * 140, 860 + Math.sin(t * 0.08) * 70, 950, 'rgba(110,80,190,0.16)');
+  blob(1100, 120 + Math.sin(t * 0.04) * 60, 700, 'rgba(40,170,150,0.07)');
+  // blueprint grid, slowly gliding
+  const off = (t * 6) % 48;
+  g.lineWidth = 1;
+  for (let x = -48 + off; x < 1920; x += 48) { g.strokeStyle = Math.round((x - off) / 48) % 4 === 0 ? 'rgba(140,180,220,.06)' : 'rgba(140,180,220,.028)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1080); g.stroke(); }
+  for (let y = -48 + off * 0.6; y < 1080; y += 48) { g.strokeStyle = 'rgba(140,180,220,.028)'; g.beginPath(); g.moveTo(0, y); g.lineTo(1920, y); g.stroke(); }
+  const vg = g.createRadialGradient(960, 540, 300, 960, 540, 1150);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)');
+  g.fillStyle = vg; g.fillRect(0, 0, 1920, 1080);
+}
+
+// ------------------------------------------------------- opening sketch
+let sketch = [];
+function buildSketch() {
+  const L = W.PP_UNDERLAY.lines;
+  const xs = L.flatMap((l) => [l[0], l[2]]), ys = L.flatMap((l) => [l[1], l[3]]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min(1320 / (x1 - x0), 640 / (y1 - y0)), cx = 960, cy = 450;
+  const svg = $('#sketch');
+  const order = L.map((l, i) => ({ l, i, key: (l[0] + l[2]) / 2 + (y1 - (l[1] + l[3]) / 2) * 0.35 })).sort((a, b) => a.key - b.key);
+  order.forEach(({ l }, n) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    const X = (x) => cx + (x - (x0 + x1) / 2) * k, Y = (y) => cy - (y - (y0 + y1) / 2) * k;
+    e.setAttribute('x1', X(l[0])); e.setAttribute('y1', Y(l[1])); e.setAttribute('x2', X(l[2])); e.setAttribute('y2', Y(l[3]));
+    const len = Math.hypot(X(l[2]) - X(l[0]), Y(l[3]) - Y(l[1])) + 0.01;
+    e.setAttribute('stroke', '#dce8f5'); e.setAttribute('stroke-width', '1.35'); e.setAttribute('stroke-linecap', 'round');
+    e.setAttribute('stroke-dasharray', len); e.setAttribute('stroke-dashoffset', len);
+    svg.appendChild(e);
+    sketch.push({ e, len, t0: 0.5 + 5.6 * (n / order.length) });
+  });
+}
+function drawSketch(t) {
+  const sc = SC.open, end = SC.aware.start;
+  const fade = 1 - ramp(t, end - 0.6, end + 0.7);
+  const freeze = ramp(t, wt('open', 'frozen') - 0.2, wt('open', 'time') + 0.6);
+  const svg = $('#sketch');
+  svg.style.opacity = fade;
+  svg.style.filter = 'drop-shadow(0 0 ' + (6 - 4 * freeze).toFixed(1) + 'px rgba(120,200,255,' + (0.55 - 0.4 * freeze).toFixed(2) + '))';
+  const sc2 = 1 + 0.04 * ramp(t, 0, end) + 0.05 * ramp(t, end - 0.6, end + 0.7);
+  svg.style.transform = 'scale(' + sc2.toFixed(4) + ')'; svg.style.transformOrigin = '960px 450px';
+  for (const s of sketch) {
+    const p = eout(ramp(t, s.t0, s.t0 + 0.8));
+    s.e.setAttribute('stroke-dashoffset', (s.len * (1 - p)).toFixed(2));
+    s.e.setAttribute('stroke-opacity', (0.95 - 0.55 * freeze).toFixed(2));
+  }
+  $('#t1').style.transform = 'translateY(' + (12 * (1 - eout(ramp(t, sc.vo - 0.1, sc.vo + 1.4)))).toFixed(1) + 'px)';
+  $('#t1s').style.opacity = (0.9 * eout(ramp(t, sc.vo + 1.0, sc.vo + 2.2)) * fade).toFixed(3);
+}
+
+// -------------------------------------------------------------- captions
+let capChunks = [];
+function buildCaptions() {
+  for (const s of TL.scenes) {
+    const toks = s.text.split(/\s+/).filter(Boolean);
+    const words = s.words.length === toks.length ? s.words.map((w, i) => ({ ...w, w: toks[i] })) : s.words;
+    let cur = [];
+    const push = () => { if (cur.length) capChunks.push({ words: cur }); cur = []; };
+    words.forEach((w, i) => {
+      cur.push(w);
+      const punct = /[.,?!…]$/.test(w.w) || /\.\.\.$/.test(w.w);
+      if (cur.length >= 8 || (punct && cur.length >= 3) || i === words.length - 1) push();
+    });
+  }
+  capChunks.forEach((c, i) => {
+    c.t0 = c.words[0].t - 0.12;
+    const last = c.words[c.words.length - 1];
+    c.t1 = Math.min(last.t + last.d + 0.75, capChunks[i + 1] ? capChunks[i + 1].words[0].t - 0.14 : 1e9);
+  });
+}
+let capShown = null;
+function drawCaptions(t) {
+  const c = capChunks.find((q) => t >= q.t0 && t < q.t1);
+  const el = $('#cap');
+  if (!c) { el.style.opacity = 0; return; }
+  if (capShown !== c) { el.innerHTML = c.words.map((w) => '<span>' + w.w.replace(/</g, '&lt;') + '</span>').join(' '); capShown = c; }
+  const a = eout(ramp(t, c.t0, c.t0 + 0.25)) * (1 - ramp(t, c.t1 - 0.2, c.t1));
+  el.style.opacity = a.toFixed(3);
+  el.style.transform = 'translateY(' + (8 * (1 - eout(ramp(t, c.t0, c.t0 + 0.35)))).toFixed(1) + 'px)';
+  [...el.children].forEach((sp, i) => { const w = c.words[i]; sp.style.opacity = (0.42 + 0.58 * eout(ramp(t, w.t - 0.05, w.t + 0.18))).toFixed(3); });
+}
+
+// --------------------------------------------------------------- chapter
+function drawChapter(t) {
+  const s = TL.scenes.find((q) => t >= q.start && t < q.end);
+  const ch = $('#chapter');
+  if (!s || !s.chapter) { ch.style.opacity = 0; return; }
+  const [n, ...rest] = s.chapter.split(/\s{2,}/);
+  $('#chn').textContent = n; $('#cht').textContent = rest.join(' ');
+  const a = eout(ramp(t, s.start + 0.15, s.start + 0.8)) * (1 - ramp(t, s.end - 0.45, s.end - 0.05));
+  ch.style.opacity = (a * cam.o).toFixed(3);
+  $('#chl').style.width = (140 * eout(ramp(t, s.start + 0.3, s.start + 1.3))).toFixed(1) + 'px';
+}
+
+// -------------------------------------------------------------- CAD panel
+let cadLines = [], cadBuilt = false;
+const LAYERS = [['PP-WALL-EXTERIOR', '#e8edf2', 'exterior'], ['PP-WALL-DEMISING', '#ffb347', 'demising'], ['PP-WALL-PARTITION', '#8d99a6', 'partition'], ['PP-WALL-CORE', '#5f7a96', 'core'], ['PP-DOOR', '#5dffa0', 'door'], ['PP-ROOM', '#3fd0ff', 'room']];
+function buildCad() {
+  if (cadBuilt) return; cadBuilt = true;
+  const S = A.S, T = PP.build(S), svg = $('#cadsvg');
+  const cs = S.cells, x0 = Math.min(...cs.map((c) => c.x0)), x1 = Math.max(...cs.map((c) => c.x1)), y0 = Math.min(...cs.map((c) => c.y0)), y1 = Math.max(...cs.map((c) => c.y1));
+  const k = Math.min(760 / (x1 - x0), 470 / (y1 - y0)), X = (x) => 420 + (x - (x0 + x1) / 2) * k, Y = (y) => 330 - (y - (y0 + y1) / 2) * k;
+  const add = (x0_, y0_, x1_, y1_, col, w, order) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    e.setAttribute('x1', X(x0_)); e.setAttribute('y1', Y(y0_)); e.setAttribute('x2', X(x1_)); e.setAttribute('y2', Y(y1_));
+    const len = Math.hypot(X(x1_) - X(x0_), Y(y1_) - Y(y0_)) + 0.01;
+    e.setAttribute('stroke', col); e.setAttribute('stroke-width', w); e.setAttribute('stroke-dasharray', len); e.setAttribute('stroke-dashoffset', len); e.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(e); cadLines.push({ e, len, order });
+  };
+  const col = { exterior: '#e8edf2', demising: '#ffb347', partition: '#8d99a6', core: '#5f7a96', coreint: '#3e4d5e' };
+  for (const s of T.segs) {
+    if (s.kind === 'open') continue;
+    const w = s.kind === 'exterior' || s.kind === 'core' ? 1.8 : 1.1;
+    if (s.axis === 'x') add(s.p, s.a, s.p, s.b, col[s.kind], w, (s.p - x0) / (x1 - x0)); else add(s.a, s.p, s.b, s.p, col[s.kind], w, ((s.a + s.b) / 2 - x0) / (x1 - x0));
+  }
+  const ev = PP.evaluateAll(S, T);
+  for (const u in ev) for (const d of ev[u].doors) {
+    const g = d.seg, m = (g.a + g.b) / 2;
+    if (g.axis === 'x') add(g.p, m - 0.4, g.p + 0.6, m - 0.4, '#5dffa0', 0.9, 1.05); else add(m - 0.4, g.p, m - 0.4, g.p + 0.6, '#5dffa0', 0.9, 1.05);
+  }
+  $('#layers').innerHTML = LAYERS.map(([n, c]) => '<div><i style="background:' + c + '"></i>' + n + '</div>').join('');
+  $('#xy').textContent = 'X ' + (x0 + 5967).toFixed(2) + '   Y ' + (y0 - 582).toFixed(2);
+}
+let cadT = 1e9;
+function drawCad(t) {
+  const el = $('#cad');
+  const a = eout(ramp(t, cadT, cadT + 0.9)) * (1 - ramp(t, SC.close.start + 0.2, SC.close.start + 1.0));
+  el.style.opacity = a.toFixed(3);
+  el.style.transform = 'translateX(' + (60 * (1 - eout(ramp(t, cadT, cadT + 1.1)))).toFixed(1) + 'px)';
+  if (!cadBuilt) return;
+  for (const c of cadLines) { const p = eout(ramp(t, cadT + 0.5 + c.order * 1.8, cadT + 1.2 + c.order * 1.8)); c.e.setAttribute('stroke-dashoffset', (c.len * (1 - p)).toFixed(2)); }
+  [...$('#layers').children].forEach((d, i) => (d.style.opacity = eout(ramp(t, cadT + 1.4 + i * 0.22, cadT + 1.9 + i * 0.22)).toFixed(3)));
+}
+
+// --------------------------------------------------------------- closing
+function drawClose(t) {
+  const s = SC.close;
+  const a = eout(ramp(t, s.start + 0.8, s.start + 2.0));
+  const m = $('#mark'); m.style.opacity = a;
+  const r = $('#markr'), l = $('#markl');
+  const pr = eout(ramp(t, s.start + 0.6, s.start + 2.2)), pl = eout(ramp(t, s.start + 1.6, s.start + 2.6));
+  r.setAttribute('stroke-dasharray', 240); r.setAttribute('stroke-dashoffset', (240 * (1 - pr)).toFixed(1));
+  l.setAttribute('stroke-dasharray', 60); l.setAttribute('stroke-dashoffset', (60 * (1 - pl)).toFixed(1));
+  const b = eout(ramp(t, s.start + 1.6, s.start + 3.0));
+  $('#brand').style.opacity = b; $('#brand').style.letterSpacing = (0.42 - 0.1 * b).toFixed(3) + 'em';
+  const tg = eout(ramp(t, wt('close', 'think') - 0.2, wt('close', 'think') + 1.0));
+  $('#tag').style.opacity = tg; $('#tag').style.transform = 'translateY(' + (10 * (1 - tg)).toFixed(1) + 'px)';
+}
+
+// ------------------------------------------------------------ the script
+function direct() {
+  const s = SC;
+  // ---------------- 01 a drawing that understands
+  at(0, () => {
+    A.view.flow = false; A.view.underlay = true; A.view.dims = true; A.view.ghost = false;
+    W.document.getElementById('legend').classList.add('collapsed');
+    A.vp.fit(null, false); A.schedule();
+  });
+  tween(s.aware.start - 0.4, 1.6, (e) => { cam.o = e; cam.s = lerp(0.8, 0.84, e); cam.lift = 26 * (1 - e); }, eout);
+  at(wt('aware', 'wall') - 0.1, () => { A.view.underlay = false; A.schedule(); });
+  at(wt('aware', 'knows'), () => { A.view.graph = true; A.schedule(); });
+  at(wt('aware', 'home') - 0.4, () => { A.view.graph = false; A.select(null, 'E'); });
+  // ---------------- 02 move a wall
+  at(s.move.start + 0.1, () => { A.select(null); fitTo(['S2', 'S1'], 0); });
+  tween(s.move.start + 0.2, 0.6, (e) => { cur.vis = e; });
+  at(s.move.start + 0.15, () => { const c = canvasRect(); placeCursorIfr(c.left + c.width * 0.62, c.top + c.height * 0.74); });
+  move(s.move.vo - 0.2, 1.1, { room: 'S2.2' });
+  click(wt('move', 'room') + 0.1, { room: 'S2.2' }, { canvas: true });
+  move(wt('move', 'Pull') - 0.9, 0.9, { handle: 'T' });
+  drag(wt('move', 'Pull') + 0.05, 1.8, { handle: 'T' }, 0, 0.25);
+  move(wt('move', 'Neighbours') - 0.6, 0.7, { handle: 'L' });
+  drag(wt('move', 'Neighbours') + 0.15, 1.5, { handle: 'L' }, -0.5, 0);
+  move(wt('move', 'overlaps') - 0.4, 1.0, { sel: '#validity' });
+  // ---------------- 03 grow by area
+  at(s.grow.start + 0.05, () => { A.select(null); fitTo(['W'], 0); });
+  move(s.grow.start + 0.15, 0.9, { sel: '[data-toggle="ghost"]' });
+  click(s.grow.start + 1.1, { sel: '[data-toggle="ghost"]' });
+  move(s.grow.start + 1.3, 0.9, { room: 'W.13' });
+  click(wt('grow', 'home') - 0.1, { room: 'W.13' }, { canvas: true });
+  move(wt('grow', 'home') + 0.2, 0.7, { sel: '[data-tab="unit"]' });
+  click(wt('grow', 'home') + 0.95, { sel: '[data-tab="unit"]' });
+  reveal(wt('grow', 'Simply') - 0.2, 0.5, '[data-quick="10,pct"]');
+  move(wt('grow', 'Simply') + 0.2, 0.8, { sel: '[data-quick="10,pct"]' });
+  click(wt('grow', 'space') + 0.05, { sel: '[data-quick="10,pct"]' });
+  move(wt('grow', 'facade') + 0.3, 1.2, { room: () => roomOf('W', 'kitchen').id });
+  // ---------------- 04 add a bedroom
+  at(s.bedroom.start + 0.05, () => { A.view.ghost = false; A.view.flow = true; A.select(null); fitTo(['NE', 'NW'], 0); A.schedule(); });
+  move(s.bedroom.start + 0.3, 1.0, { room: 'NE.2' });
+  click(s.bedroom.vo + 0.4, { room: 'NE.2' }, { canvas: true });
+  move(s.bedroom.vo + 0.6, 0.6, { sel: '[data-tab="unit"]' });
+  click(s.bedroom.vo + 1.3, { sel: '[data-tab="unit"]' });
+  move(s.bedroom.vo + 1.5, 0.8, { sel: '[data-bhk="2"]' });
+  click(wt('bedroom', 'finds') - 0.1, { sel: '[data-bhk="2"]' });
+  move(wt('bedroom', 'window') - 0.5, 1.1, { room: () => Object.values(A.S.rooms).filter((r) => r.unit === 'NE' && r.type === 'bedroom').sort((a, b) => (a.id < b.id ? 1 : -1))[0].id });
+  // ---------------- 05 one home becomes two
+  at(s.split.start + 0.05, () => { A.select(null); fitTo(['E'], 0); });
+  move(s.split.start + 0.2, 0.9, { room: 'E.10' });
+  click(s.split.start + 1.15, { room: 'E.10' }, { canvas: true });
+  move(s.split.start + 1.35, 0.6, { sel: '[data-tab="unit"]' });
+  click(s.split.start + 2.0, { sel: '[data-tab="unit"]' });
+  reveal(wt('split', 'Choose') - 0.6, 0.7, '[data-act="apply-split"]');
+  move(wt('split', 'homes') - 0.3, 0.7, { sel: '[data-spn="2"]' });
+  move(wt('split', 'bedrooms') - 0.2, 0.7, { sel: '[data-f="spBhk"][data-i="1"]' });
+  move(wt('split', 'space') - 0.35, 0.6, { sel: '[data-f="spArea"][data-i="0"]' });
+  move(wt('split', 'Preview') - 0.6, 0.6, { sel: '[data-act="preview-split"]' });
+  click(wt('split', 'Preview') + 0.05, { sel: '[data-act="preview-split"]' });
+  move(wt('split', 'apply') - 0.7, 0.6, { sel: '[data-act="apply-split"]' });
+  click(wt('split', 'apply') + 0.05, { sel: '[data-act="apply-split"]' });
+  at(wt('split', 'apply') + 0.9, () => { fitTo(['E', 'E-2'], 0); });
+  // ---------------- 06 two homes become one
+  at(s.merge.start + 0.05, () => { A.select(null); A.mergeSel = []; fitTo(['S1', 'S2'], 0); });
+  move(s.merge.start + 0.2, 0.9, { room: 'S1.4' });
+  click(wt('merge', 'bring') - 0.05, { room: 'S1.4' }, { canvas: true, shift: true });
+  move(wt('merge', 'bring') + 0.1, 0.8, { room: 'S2.2' });
+  click(wt('merge', 'together') + 0.15, { room: 'S2.2' }, { canvas: true, shift: true });
+  reveal(wt('merge', 'entrance') - 0.4, 0.6, '#mergePanel');
+  move(wt('merge', 'entrance') - 0.1, 0.8, { sel: '[data-f="mgBhk"]' });
+  click(wt('merge', 'living') - 0.2, { sel: '[data-f="mgBhk"]' }, { change: (el) => { el.value = '3'; el.dispatchEvent(new W.Event('change', { bubbles: true })); } });
+  move(wt('merge', 'kitchen') - 0.3, 0.6, { sel: '[data-act="apply-merge"]' });
+  click(wt('merge', 'kitchen') + 0.35, { sel: '[data-act="apply-merge"]' });
+  at(wt('merge', 'kitchen') + 0.8, () => { const u = A.sel.unit; if (u) A.isolate(u); });
+  move(wt('merge', 'single') - 0.4, 1.2, { room: () => roomOf(A.sel.unit || 'S2', 'living').id });
+  // ---------------- 07 every home, checked
+  at(s.check.start + 0.05, () => { A.view.flow = true; A.schedule(); });
+  move(wt('check', 'reached') - 0.8, 1.2, { room: () => roomOf(A.sel.unit || 'S2', 'foyer').id });
+  move(wt('check', 'daylight') - 0.8, 1.2, { room: () => Object.values(A.S.rooms).find((r) => r.unit === (A.sel.unit || 'S2') && r.type === 'bedroom').id });
+  click(wt('check', 'breaks') - 1.4, { room: () => roomOf(A.sel.unit || 'S2', 'living').id }, { canvas: true });
+  move(wt('check', 'breaks') - 1.1, 0.7, { sel: '[data-f="roomType"]' });
+  click(wt('check', 'breaks') - 0.3, { sel: '[data-f="roomType"]' }, { change: (el) => { el.value = 'study'; el.dispatchEvent(new W.Event('change', { bubbles: true })); } });
+  move(wt('check', 'offers') - 0.4, 0.9, { find: '.toast button', match: (b) => b.textContent === 'Fix layout' });
+  click(wt('check', 'fix') + 0.1, { find: '.toast button', match: (b) => b.textContent === 'Fix layout' });
+  // ---------------- 08 back to your drawing
+  at(s.export.start + 0.05, () => { A.isolate(null); A.select(null); A.vp.fit(); });
+  move(s.export.start + 0.2, 1.0, { sel: '[data-act="menu"]' });
+  click(s.export.vo + 0.3, { sel: '[data-act="menu"]' });
+  move(s.export.vo + 0.5, 0.6, { sel: '[data-act="export-dxf"]' });
+  click(wt('export', 'returns') - 0.1, { sel: '[data-act="export-dxf"]' });
+  at(wt('export', 'returns') + 0.2, () => { buildCad(); cadT = now; });
+  tween(wt('export', 'returns') + 0.15, 1.3, (e) => { cam.x = lerp(960, 520, e); cam.s = lerp(0.84, 0.52, e); }, eio);
+  tween(wt('export', 'returns') + 0.0, 0.5, (e) => { cur.vis = 1 - e; });
+  // ---------------- closing
+  tween(s.close.start - 0.2, 1.4, (e) => { cam.o = 1 - e; cam.s = lerp(0.56, 0.5, e); cam.lift = -20 * e; }, eio);
+}
+
+// ---------------------------------------------------------------- frame
+let sorted = false;
+window.__frame = (t) => {
+  now = t;
+  if (!sorted) { events.sort((a, b) => a.t - b.t); sorted = true; }
+  for (const ev of events) if (!ev.done && ev.t <= t) { ev.done = true; try { ev.fn(); } catch (e) { console.error('event', ev.t, e); } }
+  for (const tw of tweens) {
+    if (tw.ended || t < tw.t0) continue;
+    const p = clamp((t - tw.t0) / (tw.t1 - tw.t0));
+    try { tw.fn(tw.ease(p), p); } catch (e) { console.error('tween', tw.t0, e); }
+    if (p >= 1) tw.ended = true;
+  }
+  window.__advance(1000 / FPS);
+  // keep the cursor glued to its point inside the window while the camera moves
+  if (cur.ix != null) { const p = ifr2stage(cur.ix, cur.iy); cur.x = p.x; cur.y = p.y; }
+  drawBg(t);
+  drawSketch(t);
+  placeWindow(t);
+  drawChapter(t);
+  drawCaptions(t);
+  drawCad(t);
+  drawClose(t);
+  const c = $('#cursor');
+  c.style.opacity = cur.vis.toFixed(3);
+  c.style.transform = 'translate(' + (cur.x - 5).toFixed(1) + 'px,' + (cur.y - 3).toFixed(1) + 'px)';
+  const rp = clamp((t - rip) / 0.5), rr = $('#ripple');
+  rr.style.opacity = (cur.vis * (rp < 1 ? 0.7 * (1 - rp) : 0)).toFixed(3);
+  const R = 6 + 26 * eout(rp);
+  rr.style.transform = 'translate(' + (cur.x - R).toFixed(1) + 'px,' + (cur.y - R).toFixed(1) + 'px)';
+  rr.style.width = rr.style.height = (2 * R).toFixed(1) + 'px';
+  $('#fade').style.opacity = (1 - ramp(t, 0, 1.2) + ramp(t, TL.duration - 1.0, TL.duration)).toFixed(3);
+  return { t, clicks: clicks.length };
+};
+window.__clicks = () => clicks;
+
+// ------------------------------------------------------------------ boot
+window.__ready = false;
+(async () => {
+  TL = await (await fetch('build/timeline.json')).json();
+  for (const s of TL.scenes) SC[s.id] = s;
+  frame = $('#app');
+  await new Promise((r) => { if (frame.contentWindow && frame.contentWindow.PP && frame.contentWindow.PP.app && frame.contentWindow.PP.app.S) r(); else frame.addEventListener('load', r, { once: true }); });
+  W = frame.contentWindow; PP = W.PP; A = PP.app;
+  try { W.localStorage.clear(); } catch (e) { /* ignore */ }
+  if (document.fonts) await document.fonts.ready;
+  buildSketch();
+  buildCaptions();
+  direct();
+  window.__duration = TL.duration;
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>

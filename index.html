@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Parametric Planner: edit a drawn floor plate with topology-aware walls, area scaling and BHK re-partitioning.">
+<meta name="theme-color" content="#0b0e13">
+<title>Parametric Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='none' stroke='%233fd0ff' stroke-width='2'/%3E%3Cpath d='M6 1v14' stroke='%233fd0ff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=34">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>PARAMETRIC<b>PLANNER</b></div>
+  <select id="plate" class="plate" aria-label="Floor plate" title="Floor plate"></select>
+  <div class="file" id="fileName"></div>
+  <nav class="tools" aria-label="Tools">
+    <div class="grp">
+      <button data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo">&#8630;<span>Undo</span></button>
+      <button data-act="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">&#8631;<span>Redo</span></button>
+    </div>
+    <div class="grp">
+      <button data-act="fit" title="Zoom to plate (F)">Fit</button>
+      <button data-act="isolate" title="Isolate the selected unit (I, or double-click a unit)">Isolate</button>
+    </div>
+    <div class="grp" role="group" aria-label="Layers">
+      <button data-toggle="flow" title="Doors, entrance and problems (O)">Flow</button>
+      <button data-toggle="dims" title="Dimensions (D)">Dims</button>
+      <button data-toggle="ghost" title="Outline of the drawn plan (H)">Ghost</button>
+      <button data-toggle="underlay" title="Source DXF linework (X)">DXF</button>
+      <button data-toggle="graph" title="Room adjacency graph (G)">Graph</button>
+    </div>
+    <div class="seg" id="areaUnit" role="group" aria-label="Area unit"><button data-au="m2">m&sup2;</button><button data-au="ft2">ft&sup2;</button></div>
+    <div class="grp">
+      <button data-act="import" title="Open a plan (.json) or drawing (.dxf) — or drop it on the plan">Import</button>
+      <div class="menu">
+        <button data-act="menu" aria-haspopup="true">Export &#9662;</button>
+        <div class="dropdown" role="menu">
+          <button role="menuitem" data-act="export-json">Plan file (.json)</button>
+          <button role="menuitem" data-act="export-dxf">Drawing (.dxf)</button>
+          <button role="menuitem" data-act="export-png">Image (.png)</button>
+        </div>
+      </div>
+      <button data-act="reset" title="Back to the drawn plan (undoable)">Reset</button>
+      <button data-act="help" title="Shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+    </div>
+  </nav>
+  <button id="validity" class="badge" title="Plan checks"></button>
+</header>
+<main>
+  <section id="stage" aria-label="Plan">
+    <canvas id="cv" tabindex="0" role="application" aria-label="Floor plan. Click a room to select it, drag walls to move them. Press ? for shortcuts."></canvas>
+    <div id="legend">
+      <button type="button" aria-controls="legendBody">Legend</button>
+      <div id="legendBody">
+        <div><i class="sw ext"></i>Envelope</div>
+        <div><i class="sw dem"></i>Demising</div>
+        <div><i class="sw par"></i>Partition</div>
+        <div><i class="sw core"></i>Core / fixed</div>
+        <div><i class="sw open"></i>Open (same room)</div>
+        <div><i class="sw col"></i>Column</div>
+        <div><i class="sw wet"></i>Wet room</div>
+        <div><i class="sw ghost"></i>Drawn plan</div>
+        <div><i class="sw door"></i>Door (inferred)</div>
+        <div><i class="sw prob"></i>Problem</div>
+      </div>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="tip" role="tooltip"></div>
+    <footer id="status"><span id="cursor">x — y —</span><span id="scale"></span><span id="hint">Click a room · drag a wall · double-click a unit to isolate · Shift-click units to merge · ? for shortcuts</span></footer>
+  </section>
+  <aside id="inspector" aria-label="Inspector"></aside>
+</main>
+<input type="file" id="fileIn" accept=".json,.dxf,application/json,application/dxf,image/vnd.dxf" hidden>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="dlg">
+    <header><h2 id="helpTitle">Shortcuts</h2><button data-close aria-label="Close">×</button></header>
+    <div class="cols">
+      <dl>
+        <dt>Click</dt><dd>Select room · click a wall or handle to select the wall</dd>
+        <dt>Drag wall / arrow</dt><dd>Move the wall within its range</dd>
+        <dt>Drag empty</dt><dd>Pan · two fingers to pan and pinch</dd>
+        <dt>Wheel</dt><dd>Zoom at cursor</dd>
+        <dt>Double-click</dt><dd>Isolate that unit · empty space: show all</dd>
+        <dt>Shift + click</dt><dd>Add / remove a unit from the merge selection</dd>
+      </dl>
+      <dl>
+        <dt><kbd>←</kbd><kbd>→</kbd> <kbd>↑</kbd><kbd>↓</kbd></dt><dd>Nudge the selected wall one step</dd>
+        <dt><kbd>Shift</kbd> / <kbd>Alt</kbd></dt><dd>×10 step / 0.01 m step</dd>
+        <dt><kbd>Tab</kbd></dt><dd>Next wall of the selected room</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Clear wall → room → unit</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Undo / redo</dd>
+        <dt><kbd>F</kbd> <kbd>I</kbd></dt><dd>Fit plate · isolate unit</dd>
+        <dt><kbd>O</kbd> <kbd>D</kbd> <kbd>H</kbd> <kbd>X</kbd> <kbd>G</kbd></dt><dd>Flow (doors) · dims · ghost · DXF · graph</dd>
+      </dl>
+    </div>
+  </div>
+</dialog>
+<noscript><p class="nojs">Parametric Planner needs JavaScript.</p></noscript>
+<script src="data/underlay.js?v=34"></script>
+<script src="data/underlay2.js?v=34"></script>
+<script src="data/underlay3.js?v=34"></script>
+<script src="js/seed.js?v=34"></script>
+<script src="js/seed2.js?v=34"></script>
+<script src="js/seed3.js?v=34"></script>
+<script src="js/model.js?v=34"></script>
+<script src="js/graph.js?v=34"></script>
+<script src="js/solver.js?v=34"></script>
+<script src="js/function.js?v=34"></script>
+<script src="js/units.js?v=34"></script>
+<script src="js/dxf.js?v=34"></script>
+<script src="js/viewport.js?v=34"></script>
+<script src="js/inspector.js?v=34"></script>
+<script src="js/app.js?v=34"></script>
+</body>
+</html>
