@@ -24,7 +24,7 @@ python tools/serve.py 8767        # or: npm start, or double-click START.bat on 
 
 then open http://localhost:8767/.
 
-**Deploy:** pushing to `main` publishes the app to GitHub Pages (`.github/workflows/pages.yml`; turn it on once under *Settings → Pages → Source: GitHub Actions*). Any other static host works too: copy the folder. It needs no server code. The only external request is Google Fonts, and the app falls back to system fonts without it. When you change a JS or CSS file, bump the `?v=` stamps in `index.html` so browsers fetch the new code.
+Any static file server works too: copy the folder. It needs no server code. The only external request is Google Fonts, and the app falls back to system fonts without it.
 
 **Test:** run `node tests/engine.test.js` (or `npm test`; CI runs it on every push). It needs Node 16 or later and has no dependencies, and it exits non-zero on failure. It checks:
 - every free wall at both ends of its range
