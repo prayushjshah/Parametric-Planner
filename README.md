@@ -2,6 +2,12 @@
 
 A standalone web app, separate from PIVOT. It turns drawn floor plates into a rule-based parametric model. Two plates ship with it; pick one from the selector in the top bar:
 
+<!-- demo-gif:start -->
+<p align="center">
+  <img src="docs/demo.gif" alt="Parametric Planner: dragging demising walls updates unit areas, the core re-plans for 8, 4 and 6 flats, then the plate selector switches to Plate 2" width="100%">
+</p>
+<!-- demo-gif:end -->
+
 - **Plate 1** (`para_planner1.dxf`): an orthogonal plate with six flats round a central core.
 - **Plate 3** (`para_planner3.dxf`): four apartments to a core, one per quadrant, each a ~240 m² 5BHK. The core has two stairs, three lifts and a lift lobby. It re-plans from 2 to 8 apartments (see *Shared lobbies*).
 - **Plate 2** (`para_planner2.dxf`): a three-wing plate. There are six 3BHK flats, two per wing, round a central lift lobby with two angled stairs. Two of the wings are rotated about ±121° (see *Angled wings* below).
